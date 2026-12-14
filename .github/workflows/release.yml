@@ -1,0 +1,120 @@
+name: Build & Release Snowfall (macOS + Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run macOS SnowfallCore tests
+        run: swift test
+
+      - name: Build Universal Snowfall.app & Snowfall-macOS.dmg
+        run: |
+          chmod +x build_app.sh
+          ./build_app.sh
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snowfall-macOS
+          path: macos/build/Snowfall-macOS.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run Windows SnowfallCore tests
+        run: dotnet run --project tests/SnowfallCore.Tests/SnowfallCore.Tests.csproj -c Release
+
+      - name: Publish self-contained Snowfall.exe (win-x64 & win-arm64)
+        shell: pwsh
+        run: |
+          dotnet publish src/SnowfallApp/SnowfallApp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-x64
+          dotnet publish src/SnowfallApp/SnowfallApp.csproj -c Release -r win-arm64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-arm64
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem publish/win-x64 -Exclude *.pdb | Compress-Archive -DestinationPath dist/Snowfall-Windows-x64.zip -Force
+          Get-ChildItem publish/win-arm64 -Exclude *.pdb | Compress-Archive -DestinationPath dist/Snowfall-Windows-arm64.zip -Force
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snowfall-Windows
+          path: windows/dist/*.zip
+
+  publish-release:
+    needs: [build-macos, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release (macOS + Windows)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          cat <<'EOF' > /tmp/release_notes.md
+          Unified release of **Snowfall** for **macOS** and **Windows**.
+
+          ### macOS (`Snowfall-macOS.dmg` — Universal Apple Silicon + Intel, macOS 13+)
+          1. Open **`Snowfall-macOS.dmg`** and drag **`Snowfall.app`** into **Applications**.
+          2. First launch (unsigned open-source build): click **Done** *(not Move to Bin)* → **System Settings → Privacy & Security → Open Anyway**, or run:
+             ```bash
+             xattr -cr /Applications/Snowfall.app && open /Applications/Snowfall.app
+             ```
+
+          ### Windows (`Snowfall-Windows-x64.zip` / `Snowfall-Windows-arm64.zip` — Windows 10/11)
+          1. Download **`Snowfall-Windows-x64.zip`** *(Intel/AMD)* or **`Snowfall-Windows-arm64.zip`** *(ARM64)* and extract **`Snowfall.exe`**.
+          2. Double-click **`Snowfall.exe`** (if Windows SmartScreen prompts, click **More info** → **Run anyway**).
+          3. Look for the **❄️ snowflake icon** in your Windows **System Tray**.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --draft=false --notes-file /tmp/release_notes.md
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "Snowfall $TAG (macOS + Windows)" \
+              --notes-file /tmp/release_notes.md
+          fi

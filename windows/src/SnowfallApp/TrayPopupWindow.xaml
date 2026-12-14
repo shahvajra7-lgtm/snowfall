@@ -1,0 +1,223 @@
+<Window x:Class="SnowfallApp.TrayPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Snowfall"
+        Width="344"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize">
+
+    <Window.Resources>
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#EEF4FF" />
+            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="BorderBrush" Value="#28FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2CFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#DCE7F8" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Margin" Value="0,2,0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#DCE7F8" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="ValueLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#9BB4D6" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+    </Window.Resources>
+
+    <Border Margin="8"
+            Background="#EE121B2B"
+            BorderBrush="#339ED2FF"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="14">
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border Width="34" Height="34" CornerRadius="17" Margin="0,0,10,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#6638BDF8" Offset="0" />
+                            <GradientStop Color="#442563EB" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <TextBlock Text="❄" Foreground="White" FontSize="17"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Snowfall" Foreground="White" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock x:Name="StatusText" Text="Cozy Winter • 0 flakes" Foreground="#9BB4D6" FontSize="11" />
+                </StackPanel>
+
+                <CheckBox x:Name="RunningToggle"
+                          Grid.Column="2"
+                          Content="On"
+                          Foreground="White"
+                          FontSize="12"
+                          FontWeight="SemiBold"
+                          VerticalAlignment="Center"
+                          Checked="OnRunningChanged"
+                          Unchecked="OnRunningChanged" />
+            </Grid>
+
+            <Separator Background="#22FFFFFF" Margin="0,0,0,10" />
+
+            <!-- Presets -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BtnFlurry" Content="Flurry" Style="{StaticResource PillButton}" Click="OnPresetFlurry" />
+                <Button x:Name="BtnCozy" Grid.Column="2" Content="Cozy" Style="{StaticResource PillButton}" Click="OnPresetCozy" />
+                <Button x:Name="BtnBlizzard" Grid.Column="4" Content="Blizzard" Style="{StaticResource PillButton}" Click="OnPresetBlizzard" />
+            </Grid>
+
+            <!-- Quick Actions -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BtnRollSnowman" Content="⛄ Roll Snowman" Style="{StaticResource PillButton}" Click="OnSpawnSnowmanClick" />
+                <Button x:Name="BtnClearSnow" Grid.Column="2" Content="🚜 Clear Snow" Style="{StaticResource PillButton}" Click="OnClearSnowClick" />
+            </Grid>
+
+            <Separator Background="#22FFFFFF" Margin="0,0,0,10" />
+
+            <!-- Sliders -->
+            <Grid Margin="0,0,0,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="24" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="74" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="52" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Text="Intensity" Style="{StaticResource RowLabel}" />
+                <Slider x:Name="SliderIntensity" Grid.Row="0" Grid.Column="1" Minimum="0.1" Maximum="1.0" VerticalAlignment="Center" ValueChanged="OnSliderChanged" />
+                <TextBlock x:Name="TxtIntensity" Grid.Row="0" Grid.Column="2" Text="55%" Style="{StaticResource ValueLabel}" />
+
+                <TextBlock Grid.Row="1" Text="Flake Size" Style="{StaticResource RowLabel}" />
+                <Slider x:Name="SliderFlakeSize" Grid.Row="1" Grid.Column="1" Minimum="0.5" Maximum="1.8" VerticalAlignment="Center" ValueChanged="OnSliderChanged" />
+                <TextBlock x:Name="TxtFlakeSize" Grid.Row="1" Grid.Column="2" Text="1.0x" Style="{StaticResource ValueLabel}" />
+
+                <TextBlock Grid.Row="2" Text="Fall Speed" Style="{StaticResource RowLabel}" />
+                <Slider x:Name="SliderFallSpeed" Grid.Row="2" Grid.Column="1" Minimum="0.4" Maximum="2.0" VerticalAlignment="Center" ValueChanged="OnSliderChanged" />
+                <TextBlock x:Name="TxtFallSpeed" Grid.Row="2" Grid.Column="2" Text="1.0x" Style="{StaticResource ValueLabel}" />
+
+                <TextBlock Grid.Row="3" Text="Wind" Style="{StaticResource RowLabel}" />
+                <Slider x:Name="SliderWind" Grid.Row="3" Grid.Column="1" Minimum="-1.0" Maximum="1.0" VerticalAlignment="Center" ValueChanged="OnSliderChanged" />
+                <TextBlock x:Name="TxtWind" Grid.Row="3" Grid.Column="2" Text="12% →" Style="{StaticResource ValueLabel}" />
+
+                <TextBlock Grid.Row="4" Text="Drift Depth" Style="{StaticResource RowLabel}" />
+                <Slider x:Name="SliderDriftDepth" Grid.Row="4" Grid.Column="1" Minimum="8" Maximum="28" VerticalAlignment="Center" ValueChanged="OnSliderChanged" />
+                <TextBlock x:Name="TxtDriftDepth" Grid.Row="4" Grid.Column="2" Text="18 px" Style="{StaticResource ValueLabel}" />
+            </Grid>
+
+            <Separator Background="#22FFFFFF" Margin="0,0,0,8" />
+
+            <!-- Feature & Power Toggles -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <CheckBox x:Name="ChkWindows" Grid.Row="0" Grid.Column="0" Content="Windows" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                <CheckBox x:Name="ChkTaskbar" Grid.Row="0" Grid.Column="1" Content="Taskbar &amp; Floor" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+
+                <CheckBox x:Name="ChkIcicles" Grid.Row="1" Grid.Column="0" Content="Icicles" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                <CheckBox x:Name="ChkSnowmen" Grid.Row="1" Grid.Column="1" Content="Snowmen" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+
+                <CheckBox x:Name="ChkCursor" Grid.Row="2" Grid.Column="0" Content="Cursor Push" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                <CheckBox x:Name="ChkMultiMonitor" Grid.Row="2" Grid.Column="1" Content="All Displays" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+
+                <CheckBox x:Name="ChkFullscreen" Grid.Row="3" Grid.Column="0" Content="Fullscreen Pause" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                <CheckBox x:Name="ChkBattery" Grid.Row="3" Grid.Column="1" Content="Battery Saver" Style="{StaticResource DarkCheckBox}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+
+                <CheckBox x:Name="ChkStartup" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Content="Launch at Windows Startup" Style="{StaticResource DarkCheckBox}" Checked="OnStartupChanged" Unchecked="OnStartupChanged" />
+            </Grid>
+
+            <Separator Background="#22FFFFFF" Margin="0,0,0,8" />
+
+            <!-- Footer -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FooterStatsText" Text="Skia 2D • 0 icicles • 0 snowmen" Foreground="#88A4CA" FontSize="10.5" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Quit" Style="{StaticResource PillButton}" Padding="12,4" Click="OnQuitClick" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(CoreTFM)</TargetFramework>
+    <AssemblyName>SnowfallCore.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SnowfallCore\SnowfallCore.csproj" />
+  </ItemGroup>
+</Project>
